@@ -3,10 +3,10 @@ package com.klef.soa.sdp.controller;
 import java.util.List;
 
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.validation.annotation.Validated;
-import org.springframework.web.bind.annotation.CrossOrigin;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -22,7 +22,6 @@ import com.klef.soa.sdp.service.ComplaintService;
 
 import jakarta.validation.Valid;
 
-@CrossOrigin("*")
 @RestController
 @Validated
 @RequestMapping("/complaint")
@@ -30,6 +29,8 @@ public class ComplaintController
 {
     @Autowired
     private ComplaintService service;
+    @Value("${server.port}")
+    private String port;
 
     @GetMapping("/")
     public String home()
@@ -42,10 +43,16 @@ public class ComplaintController
     {
         return "Test API call";
     }
+    
+    // Load Balancing - Instance Check
+    @GetMapping("/instance")
+    public String instance()
+    {
+        return "Complaint Service instance running on port: " + port;
+    }
 
     @PostMapping("/add")
-    public ResponseEntity<ComplaintResponse> saveComplaint(
-            @Valid @RequestBody ComplaintRequest request)
+    public ResponseEntity<ComplaintResponse> saveComplaint(@Valid @RequestBody ComplaintRequest request)
     {
         return new ResponseEntity<>(
                 service.saveComplaint(request),
@@ -55,6 +62,9 @@ public class ComplaintController
     @GetMapping("/displayall")
     public ResponseEntity<List<ComplaintResponse>> getAllComplaints()
     {
+    	
+    	System.out.println(
+    	        "Complaint Service instance running on port: " + port);
         return ResponseEntity.ok(
                 service.getAllComplaints());
     }
@@ -65,6 +75,13 @@ public class ComplaintController
     {
         return ResponseEntity.ok(
                 service.getComplaintById(id));
+    }
+    @GetMapping("/user/{userId}")
+    public ResponseEntity<List<ComplaintResponse>> getComplaintsByUserId(
+            @PathVariable Long userId)
+    {
+        return ResponseEntity.ok(
+                service.getComplaintsByUserId(userId));
     }
 
     @PutMapping("/update/{id}")

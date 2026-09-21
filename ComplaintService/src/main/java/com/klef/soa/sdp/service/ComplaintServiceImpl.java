@@ -100,4 +100,14 @@ public class ComplaintServiceImpl implements ComplaintService
                 .status(complaint.getStatus())
                 .build();
     }
+    
+    
+    @Override
+    public List<ComplaintResponse> getComplaintsByUserId(Long userId)
+    {
+        return repository.findByUserId(userId)
+                .stream()
+                .map(this::mapToResponse)
+                .collect(Collectors.toList());
+    }
 }
