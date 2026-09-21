@@ -16,4 +16,6 @@ public interface ComplaintService
     ComplaintResponse updateComplaint(Long id, ComplaintRequest request);
 
     void deleteComplaint(Long id);
+    
+    List<ComplaintResponse> getComplaintsByUserId(Long userId);
 }
