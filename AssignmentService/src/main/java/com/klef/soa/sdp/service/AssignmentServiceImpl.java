@@ -5,6 +5,9 @@ import java.util.stream.Collectors;
 
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
+import com.klef.soa.sdp.client.UserClient;
+import com.klef.soa.sdp.dto.UserResponse;
+
 
 import com.klef.soa.sdp.dto.AssignmentRequest;
 import com.klef.soa.sdp.dto.AssignmentResponse;
@@ -15,6 +18,10 @@ import com.klef.soa.sdp.repository.AssignmentRepository;
 @Service
 public class AssignmentServiceImpl implements AssignmentService
 {
+	
+	@Autowired
+	private UserClient userClient;
+	
     @Autowired
     private AssignmentRepository repository;
 
@@ -22,6 +29,16 @@ public class AssignmentServiceImpl implements AssignmentService
     public AssignmentResponse saveAssignment(
             AssignmentRequest request)
     {
+    	
+    	  UserResponse user =
+    	            userClient.getUserById(request.getAssignedTo());
+
+    	    if (!user.getRole().equals("STAFF"))
+    	    {
+    	        throw new IllegalArgumentException(
+    	                "User is not a STAFF");
+    	    }
+      
         Assignment assignment = Assignment.builder()
                 .complaintId(request.getComplaintId())
                 .assignedTo(request.getAssignedTo())
