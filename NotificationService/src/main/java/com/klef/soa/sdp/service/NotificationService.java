@@ -17,5 +17,5 @@ public interface NotificationService
             Long id,
             NotificationRequest request);
 
-    void deleteNotification(Long id);
+   
 }
