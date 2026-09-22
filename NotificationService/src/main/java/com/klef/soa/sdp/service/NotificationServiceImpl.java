@@ -76,16 +76,7 @@ public class NotificationServiceImpl implements NotificationService
         return mapToResponse(updatedNotification);
     }
 
-    @Override
-    public void deleteNotification(Long id)
-    {
-        Notification notification = repository.findById(id)
-                .orElseThrow(() ->
-                        new ResourceNotFoundException(
-                                "Notification not found with id : " + id));
-
-        repository.delete(notification);
-    }
+    
 
     private NotificationResponse mapToResponse(
             Notification notification)
@@ -98,4 +89,9 @@ public class NotificationServiceImpl implements NotificationService
                 .status(notification.getStatus())
                 .build();
     }
-}
+
+	
+		
+		
+		
+	}
