@@ -1,3 +1,4 @@
+
 package com.klef.soa.sdp.service;
 
 import java.util.Collections;
@@ -18,41 +19,51 @@ import com.klef.soa.sdp.entity.Role;
 import com.klef.soa.sdp.entity.User;
 import com.klef.soa.sdp.exception.ResourceNotFoundException;
 import com.klef.soa.sdp.exception.UnauthorizedException;
-import io.github.resilience4j.circuitbreaker.annotation.CircuitBreaker;
 import com.klef.soa.sdp.repository.UserRepository;
 import com.klef.soa.sdp.security.JwtUtil;
-
-import lombok.RequiredArgsConstructor;
 import com.klef.soa.sdp.client.ComplaintClient;
 import com.klef.soa.sdp.dto.ComplaintResponse;
 
+import io.github.resilience4j.circuitbreaker.annotation.CircuitBreaker;
+import lombok.RequiredArgsConstructor;
 
 @Service
 @RequiredArgsConstructor
-public class UserServiceImpl implements UserService 
+public class UserServiceImpl implements UserService
 {
     @Autowired
     private UserRepository repository;
+
     private final PasswordEncoder passwordEncoder;
-    
+
     @Autowired
     private ComplaintClient complaintClient;
 
     private final JwtUtil jwtUtil;
 
     @Override
-    public UserResponse saveUser(UserRequest request) 
+    public UserResponse saveUser(UserRequest request)
     {
         Role userRole;
 
-        try 
+        try
         {
-            userRole = Role.valueOf(request.getRole().trim().toUpperCase());
-        } 
-        catch (Exception e) 
+            userRole = Role.valueOf(
+                    request.getRole().trim().toUpperCase());
+        }
+        catch (Exception e)
         {
             throw new IllegalArgumentException(
                     "Role must be one of CUSTOMER, STAFF, ADMIN");
+        }
+
+        // Department validation for STAFF
+        if (userRole == Role.STAFF &&
+            (request.getDepartment() == null ||
+             request.getDepartment().isBlank()))
+        {
+            throw new IllegalArgumentException(
+                    "Department is required for STAFF");
         }
 
         User user = User.builder()
@@ -61,29 +72,27 @@ public class UserServiceImpl implements UserService
                 .password(passwordEncoder.encode(request.getPassword()))
                 .contact(request.getContact())
                 .role(userRole)
+                .department(userRole == Role.STAFF
+                        ? request.getDepartment().trim()
+                        : null)
                 .build();
 
         User savedUser = repository.save(user);
 
         return mapToResponse(savedUser);
     }
-    
-    
 
     @Override
-    public List<UserResponse> getAllUsers() 
+    public List<UserResponse> getAllUsers()
     {
         return repository.findAll()
                 .stream()
                 .map(this::mapToResponse)
                 .collect(Collectors.toList());
     }
-    
-    
-    
 
     @Override
-    public UserResponse getUserById(Long id) 
+    public UserResponse getUserById(Long id)
     {
         User user = repository.findById(id)
                 .orElseThrow(() ->
@@ -94,7 +103,7 @@ public class UserServiceImpl implements UserService
     }
 
     @Override
-    public UserResponse updateUser(Long id, UserRequest request) 
+    public UserResponse updateUser(Long id, UserRequest request)
     {
         User user = repository.findById(id)
                 .orElseThrow(() ->
@@ -103,14 +112,24 @@ public class UserServiceImpl implements UserService
 
         Role userRole;
 
-        try 
+        try
         {
-            userRole = Role.valueOf(request.getRole().trim().toUpperCase());
-        } 
-        catch (Exception e) 
+            userRole = Role.valueOf(
+                    request.getRole().trim().toUpperCase());
+        }
+        catch (Exception e)
         {
             throw new IllegalArgumentException(
                     "Role must be one of CUSTOMER, STAFF, ADMIN");
+        }
+
+        // Department validation for STAFF
+        if (userRole == Role.STAFF &&
+            (request.getDepartment() == null ||
+             request.getDepartment().isBlank()))
+        {
+            throw new IllegalArgumentException(
+                    "Department is required for STAFF");
         }
 
         user.setName(request.getName());
@@ -118,17 +137,17 @@ public class UserServiceImpl implements UserService
         user.setPassword(passwordEncoder.encode(request.getPassword()));
         user.setContact(request.getContact());
         user.setRole(userRole);
+        user.setDepartment(userRole == Role.STAFF
+                ? request.getDepartment().trim()
+                : null);
 
         User updatedUser = repository.save(user);
 
         return mapToResponse(updatedUser);
     }
 
-    
-    
-    
     @Override
-    public void deleteUser(Long id) 
+    public void deleteUser(Long id)
     {
         User user = repository.findById(id)
                 .orElseThrow(() ->
@@ -138,7 +157,7 @@ public class UserServiceImpl implements UserService
         repository.delete(user);
     }
 
-    private UserResponse mapToResponse(User user) 
+    private UserResponse mapToResponse(User user)
     {
         return UserResponse.builder()
                 .id(user.getId())
@@ -146,8 +165,10 @@ public class UserServiceImpl implements UserService
                 .email(user.getEmail())
                 .contact(user.getContact())
                 .role(user.getRole().name())
+                .department(user.getDepartment())
                 .build();
     }
+
     private UserResponse mapToResponseWithToken(
             User user,
             String token)
@@ -158,10 +179,11 @@ public class UserServiceImpl implements UserService
                 .email(user.getEmail())
                 .contact(user.getContact())
                 .role(user.getRole().name())
+                .department(user.getDepartment())
                 .token(token)
                 .build();
     }
-    
+
     @Override
     public UserResponse userLogin(LoginRequest request)
     {
@@ -176,14 +198,11 @@ public class UserServiceImpl implements UserService
         UserDetails userDetails =
                 loadUserByUsername(user.getEmail());
 
-        String token =
-                jwtUtil.generateToken(userDetails);
+        String token = jwtUtil.generateToken(userDetails);
 
         return mapToResponseWithToken(user, token);
     }
-    
-    
-    
+
     @Override
     public UserDetails loadUserByUsername(String username)
     {
@@ -198,12 +217,9 @@ public class UserServiceImpl implements UserService
                 .authorities(
                         new SimpleGrantedAuthority(
                                 "ROLE_" + user.getRole().name()))
-         
                 .build();
     }
-    
-    
-    
+
     @Override
     @CircuitBreaker(
             name = "ComplaintService",
@@ -220,7 +236,8 @@ public class UserServiceImpl implements UserService
         return complaints;
     }
 
-    public List<ComplaintResponse> ComplaintServiceFallback(Throwable throwable)
+    public List<ComplaintResponse> ComplaintServiceFallback(
+            Throwable throwable)
     {
         System.out.println("==========================");
         System.out.println("Complaint Service is unavailable");

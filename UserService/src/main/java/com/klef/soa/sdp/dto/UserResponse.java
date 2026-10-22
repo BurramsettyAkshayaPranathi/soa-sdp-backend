@@ -13,7 +13,7 @@ public class UserResponse
     private String email;
     private String contact;
     private String role;
-
+    private String department;
     @JsonInclude(JsonInclude.Include.NON_NULL)
     private String token;
 }
