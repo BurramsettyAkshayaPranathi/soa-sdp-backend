@@ -35,6 +35,8 @@ public class User
 
     @Column(nullable = false, unique = true)
     private String contact;
+    @Column(name = "department")
+    private String department;
 
     @Enumerated(EnumType.STRING)
     @Column(nullable = false)

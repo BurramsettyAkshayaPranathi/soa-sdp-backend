@@ -1,9 +1,11 @@
+
 package com.klef.soa.sdp.dto;
 
 import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Pattern;
+import jakarta.validation.constraints.AssertTrue;
 import lombok.Data;
 
 @Data
@@ -32,8 +34,12 @@ public class UserRequest
     )
     @Schema(
         description = "User role",
-        allowableValues = {"CUSTOMER", "STAFF", "ADMIN"},
-        example = "CUSTOMER"
+        allowableValues = {"CUSTOMER", "STAFF", "ADMIN"}
+      
     )
     private String role;
+
+    private String department;
+
+  
 }
