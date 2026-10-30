@@ -14,6 +14,8 @@ import com.klef.soa.sdp.dto.AssignmentResponse;
 import com.klef.soa.sdp.entity.Assignment;
 import com.klef.soa.sdp.exception.ResourceNotFoundException;
 import com.klef.soa.sdp.repository.AssignmentRepository;
+import com.klef.soa.sdp.client.ComplaintClient;
+import com.klef.soa.sdp.dto.ComplaintResponse;
 
 @Service
 public class AssignmentServiceImpl implements AssignmentService
@@ -22,25 +24,41 @@ public class AssignmentServiceImpl implements AssignmentService
 	@Autowired
 	private UserClient userClient;
 	
+	@Autowired
+	private ComplaintClient complaintClient;
+	
     @Autowired
     private AssignmentRepository repository;
 
     @Override
-    public AssignmentResponse saveAssignment(
-            AssignmentRequest request)
+    public AssignmentResponse saveAssignment(AssignmentRequest request)
     {
-    	
-    	  UserResponse user =
-    	            userClient.getUserById(request.getAssignedTo());
+        ComplaintResponse complaint =
+                complaintClient.getComplaintById(request.getComplaintId());
 
-    	    if (!user.getRole().equals("STAFF"))
-    	    {
-    	        throw new IllegalArgumentException(
-    	                "User is not a STAFF");
-    	    }
-      
+        UserResponse user =
+                userClient.getUserById(request.getAssignedTo());
+
+        if (!"STAFF".equals(user.getRole()))
+        {
+            throw new IllegalArgumentException(
+                    "User is not a STAFF");
+        }
+
+        if (complaint.getCategory() == null
+                || user.getDepartment() == null
+                || request.getDepartment() == null
+                || !complaint.getCategory().trim()
+                        .equalsIgnoreCase(user.getDepartment().trim())
+                || !complaint.getCategory().trim()
+                        .equalsIgnoreCase(request.getDepartment().trim()))
+        {
+            throw new IllegalArgumentException(
+                    "Complaint category, staff department and assignment department must match");
+        }
+
         Assignment assignment = Assignment.builder()
-                .complaintId(request.getComplaintId())
+                .complaintId(complaint.getId())
                 .assignedTo(request.getAssignedTo())
                 .department(request.getDepartment())
                 .status(request.getStatus())
@@ -51,7 +69,6 @@ public class AssignmentServiceImpl implements AssignmentService
 
         return mapToResponse(savedAssignment);
     }
-
     @Override
     public List<AssignmentResponse> getAllAssignments()
     {
