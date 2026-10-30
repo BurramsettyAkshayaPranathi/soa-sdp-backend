@@ -10,4 +10,5 @@ public class UserResponse
     private String email;
     private String contact;
     private String role;
+    private String department;
 }
