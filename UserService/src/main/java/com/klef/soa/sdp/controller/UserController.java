@@ -84,7 +84,8 @@ public class UserController
         service.deleteUser(id);
 
         return ResponseEntity.ok("User deleted successfully.");
-    }
+    
+    }   
     @PostMapping("/login")
     public ResponseEntity<UserResponse> userlogin(
             @Valid @RequestBody LoginRequest request)
