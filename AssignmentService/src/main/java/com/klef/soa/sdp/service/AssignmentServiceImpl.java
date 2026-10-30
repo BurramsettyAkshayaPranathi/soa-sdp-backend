@@ -19,7 +19,7 @@ import com.klef.soa.sdp.dto.AssignmentResponse;
 import com.klef.soa.sdp.entity.Assignment;
 import com.klef.soa.sdp.exception.ResourceNotFoundException;
 import com.klef.soa.sdp.repository.AssignmentRepository;
-
+import io.github.resilience4j.circuitbreaker.annotation.CircuitBreaker;
 @Service
 public class AssignmentServiceImpl implements AssignmentService
 {
@@ -36,6 +36,11 @@ public class AssignmentServiceImpl implements AssignmentService
     private AssignmentRepository repository;
 
     @Override
+    @CircuitBreaker(
+            name = "ComplaintService",
+            fallbackMethod = "ComplaintServiceFallback"
+    )
+    
     public AssignmentResponse saveAssignment(AssignmentRequest request)
     {
         ComplaintResponse complaint =
@@ -90,6 +95,17 @@ public class AssignmentServiceImpl implements AssignmentService
         return mapToResponse(savedAssignment);
     }
 
+    public AssignmentResponse ComplaintServiceFallback(
+            AssignmentRequest request,
+            Throwable throwable)
+    {
+        System.out.println("==========================");
+        System.out.println("Complaint Service is unavailable");
+        System.out.println("Circuit Breaker fallback executed");
+        System.out.println("==========================");
+
+        return null;
+    }
     @Override
     public List<AssignmentResponse> getAllAssignments()
     {
