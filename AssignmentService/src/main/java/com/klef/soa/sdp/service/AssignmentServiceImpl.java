@@ -5,28 +5,33 @@ import java.util.stream.Collectors;
 
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
+
 import com.klef.soa.sdp.client.UserClient;
+import com.klef.soa.sdp.client.ComplaintClient;
+import com.klef.soa.sdp.client.NotificationClient;
+
 import com.klef.soa.sdp.dto.UserResponse;
-
-
+import com.klef.soa.sdp.dto.ComplaintResponse;
+import com.klef.soa.sdp.dto.NotificationRequest;
 import com.klef.soa.sdp.dto.AssignmentRequest;
 import com.klef.soa.sdp.dto.AssignmentResponse;
+
 import com.klef.soa.sdp.entity.Assignment;
 import com.klef.soa.sdp.exception.ResourceNotFoundException;
 import com.klef.soa.sdp.repository.AssignmentRepository;
-import com.klef.soa.sdp.client.ComplaintClient;
-import com.klef.soa.sdp.dto.ComplaintResponse;
 
 @Service
 public class AssignmentServiceImpl implements AssignmentService
 {
-	
-	@Autowired
-	private UserClient userClient;
-	
-	@Autowired
-	private ComplaintClient complaintClient;
-	
+    @Autowired
+    private UserClient userClient;
+
+    @Autowired
+    private ComplaintClient complaintClient;
+
+    @Autowired
+    private NotificationClient notificationClient;
+
     @Autowired
     private AssignmentRepository repository;
 
@@ -67,8 +72,24 @@ public class AssignmentServiceImpl implements AssignmentService
 
         Assignment savedAssignment = repository.save(assignment);
 
+        // Automatically create notification for the customer
+        NotificationRequest notification = new NotificationRequest();
+
+        notification.setUserId(complaint.getUserId());
+        notification.setComplaintId(complaint.getId());
+        notification.setMessage(
+                "Your complaint #" + complaint.getId()
+                + " has been assigned to " + user.getName()
+                + " from " + request.getDepartment()
+                + " department.");
+
+        notification.setStatus("UNREAD");
+
+        notificationClient.sendNotification(notification);
+
         return mapToResponse(savedAssignment);
     }
+
     @Override
     public List<AssignmentResponse> getAllAssignments()
     {
@@ -122,8 +143,7 @@ public class AssignmentServiceImpl implements AssignmentService
         repository.delete(assignment);
     }
 
-    private AssignmentResponse mapToResponse(
-            Assignment assignment)
+    private AssignmentResponse mapToResponse(Assignment assignment)
     {
         return AssignmentResponse.builder()
                 .id(assignment.getId())
