@@ -5,8 +5,8 @@ import lombok.Data;
 
 @Data
 @Builder
-public class NotificationResponse
-{
+public class NotificationResponse {
+
     private Long id;
     private Long userId;
     private Long complaintId;
