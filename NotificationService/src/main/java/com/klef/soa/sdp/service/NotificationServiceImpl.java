@@ -1,3 +1,4 @@
+
 package com.klef.soa.sdp.service;
 
 import java.util.List;
@@ -30,22 +31,14 @@ public class NotificationServiceImpl implements NotificationService {
     @Autowired
     private NotificationService self;
 
+    // ==========================================
+    // ADD NOTIFICATION (NO CIRCUIT BREAKER)
+    // ==========================================
+
     @Override
     public NotificationResponse saveNotification(
             NotificationRequest request) {
 
-        // Verify customer through UserService
-        UserResponse user =
-                self.getUserDetails(request.getUserId());
-
-        if (user == null ||
-                !"CUSTOMER".equals(user.getRole())) {
-
-            throw new IllegalArgumentException(
-                    "Invalid customer. Notification cannot be saved.");
-        }
-
-        // Save notification
         Notification notification = Notification.builder()
                 .userId(request.getUserId())
                 .complaintId(request.getComplaintId())
@@ -56,38 +49,22 @@ public class NotificationServiceImpl implements NotificationService {
         Notification savedNotification =
                 repository.save(notification);
 
-        System.out.println(
-                "Notification saved for customer: " + user.getName());
-
         return mapToResponse(savedNotification);
     }
 
-    // UserService communication with Circuit Breaker
+    // ==========================================
+    // GET USER DETAILS FROM USERSERVICE
+    // ==========================================
+
     @Override
-    @CircuitBreaker(
-            name = "UserService",
-            fallbackMethod = "userServiceFallback"
-    )
     public UserResponse getUserDetails(Long userId) {
 
         return userClient.getUserById(userId);
     }
 
-    // Circuit Breaker fallback
-    public UserResponse userServiceFallback(
-            Long userId,
-            Throwable throwable) {
-
-        System.out.println("==========================");
-        System.out.println("UserService is unavailable");
-        System.out.println("Customer ID: " + userId);
-        System.out.println("Error: " + throwable.getMessage());
-        System.out.println("Circuit Breaker fallback executed");
-        System.out.println("==========================");
-
-        throw new RuntimeException(
-                "Unable to verify customer. Please try again later.");
-    }
+    // ==========================================
+    // GET ALL NOTIFICATIONS
+    // ==========================================
 
     @Override
     public List<NotificationResponse> getAllNotifications() {
@@ -98,16 +75,55 @@ public class NotificationServiceImpl implements NotificationService {
                 .collect(Collectors.toList());
     }
 
-    // Get notifications belonging to a particular user
+    // ==========================================
+    // GET NOTIFICATIONS BY USER ID
+    // CIRCUIT BREAKER ENABLED
+    // ==========================================
+
     @Override
+    @CircuitBreaker(
+            name = "UserService",
+            fallbackMethod = "getNotificationsFallback"
+    )
     public List<NotificationResponse> getNotificationsByUser(
             Long userId) {
 
+        // Communicate with UserService
+        UserResponse user = self.getUserDetails(userId);
+
+        if (user == null) {
+            throw new RuntimeException("User not found");
+        }
+
+        // Fetch notifications from database
         return repository.findByUserId(userId)
                 .stream()
                 .map(this::mapToResponse)
                 .collect(Collectors.toList());
     }
+
+    // ==========================================
+    // CIRCUIT BREAKER FALLBACK
+    // ==========================================
+
+    public List<NotificationResponse> getNotificationsFallback(
+            Long userId,
+            Throwable throwable) {
+
+        System.out.println("==========================");
+        System.out.println("UserService is unavailable");
+        System.out.println("Customer ID: " + userId);
+        System.out.println("Error: " + throwable.getMessage());
+        System.out.println("Circuit Breaker fallback executed");
+        System.out.println("Returning empty notification list");
+        System.out.println("==========================");
+
+        return List.of();
+    }
+
+    // ==========================================
+    // GET NOTIFICATION BY ID
+    // ==========================================
 
     @Override
     public NotificationResponse getNotificationById(Long id) {
@@ -119,6 +135,10 @@ public class NotificationServiceImpl implements NotificationService {
 
         return mapToResponse(notification);
     }
+
+    // ==========================================
+    // UPDATE NOTIFICATION
+    // ==========================================
 
     @Override
     public NotificationResponse updateNotification(
@@ -140,6 +160,10 @@ public class NotificationServiceImpl implements NotificationService {
 
         return mapToResponse(updatedNotification);
     }
+
+    // ==========================================
+    // ENTITY TO RESPONSE DTO
+    // ==========================================
 
     private NotificationResponse mapToResponse(
             Notification notification) {
