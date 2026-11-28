@@ -170,4 +170,12 @@ public class AssignmentServiceImpl implements AssignmentService
                 .remarks(assignment.getRemarks())
                 .build();
     }
+    @Override
+    public List<AssignmentResponse> getPendingAssignments()
+    {
+        return repository.findByStatusIgnoreCase("PENDING")
+                .stream()
+                .map(this::mapToResponse)
+                .collect(Collectors.toList());
+    }
 }
