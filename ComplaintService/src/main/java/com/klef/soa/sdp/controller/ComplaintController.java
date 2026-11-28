@@ -29,6 +29,7 @@ public class ComplaintController
 {
     @Autowired
     private ComplaintService service;
+
     @Value("${server.port}")
     private String port;
 
@@ -43,8 +44,7 @@ public class ComplaintController
     {
         return "Test API call";
     }
-    
-    // Load Balancing - Instance Check
+
     @GetMapping("/instance")
     public String instance()
     {
@@ -52,7 +52,8 @@ public class ComplaintController
     }
 
     @PostMapping("/add")
-    public ResponseEntity<ComplaintResponse> saveComplaint(@Valid @RequestBody ComplaintRequest request)
+    public ResponseEntity<ComplaintResponse> saveComplaint(
+            @Valid @RequestBody ComplaintRequest request)
     {
         return new ResponseEntity<>(
                 service.saveComplaint(request),
@@ -62,20 +63,25 @@ public class ComplaintController
     @GetMapping("/displayall")
     public ResponseEntity<List<ComplaintResponse>> getAllComplaints()
     {
-    	
-    	System.out.println(
-    	        "Complaint Service instance running on port: " + port);
-        return ResponseEntity.ok(
-                service.getAllComplaints());
+        System.out.println(
+                "Complaint Service instance running on port: " + port);
+
+        return ResponseEntity.ok(service.getAllComplaints());
+    }
+
+    @GetMapping("/display/priority")
+    public ResponseEntity<List<ComplaintResponse>> getComplaintsByPriority()
+    {
+        return ResponseEntity.ok(service.getComplaintsByPriority());
     }
 
     @GetMapping("/display/{id}")
     public ResponseEntity<ComplaintResponse> getComplaintById(
             @PathVariable Long id)
     {
-        return ResponseEntity.ok(
-                service.getComplaintById(id));
+        return ResponseEntity.ok(service.getComplaintById(id));
     }
+
     @GetMapping("/user/{userId}")
     public ResponseEntity<List<ComplaintResponse>> getComplaintsByUserId(
             @PathVariable Long userId)

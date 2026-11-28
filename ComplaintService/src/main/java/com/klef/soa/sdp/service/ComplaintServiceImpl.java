@@ -45,6 +45,15 @@ public class ComplaintServiceImpl implements ComplaintService
     }
 
     @Override
+    public List<ComplaintResponse> getComplaintsByPriority()
+    {
+        return repository.findAllOrderByPriority()
+                .stream()
+                .map(this::mapToResponse)
+                .collect(Collectors.toList());
+    }
+
+    @Override
     public ComplaintResponse getComplaintById(Long id)
     {
         Complaint complaint = repository.findById(id)
@@ -100,8 +109,7 @@ public class ComplaintServiceImpl implements ComplaintService
                 .status(complaint.getStatus())
                 .build();
     }
-    
-    
+
     @Override
     public List<ComplaintResponse> getComplaintsByUserId(Long userId)
     {
