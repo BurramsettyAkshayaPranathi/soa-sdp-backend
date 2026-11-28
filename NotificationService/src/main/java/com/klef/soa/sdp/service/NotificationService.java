@@ -20,4 +20,6 @@ public interface NotificationService {
     UserResponse getUserDetails(Long userId);
 
     List<NotificationResponse> getNotificationsByUser(Long userId);
+    
+    List<NotificationResponse> getUnreadNotifications();
 }

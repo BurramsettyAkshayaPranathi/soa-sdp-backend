@@ -1,3 +1,4 @@
+
 package com.klef.soa.sdp.service;
 
 import java.util.List;
@@ -101,5 +102,13 @@ public class NotificationServiceImpl implements NotificationService {
                 .message(notification.getMessage())
                 .status(notification.getStatus())
                 .build();
+    }
+    @Override
+    public List<NotificationResponse> getUnreadNotifications()
+    {
+        return repository.findByStatusIgnoreCase("UNREAD")
+                .stream()
+                .map(this::mapToResponse)
+                .collect(Collectors.toList());
     }
 }
