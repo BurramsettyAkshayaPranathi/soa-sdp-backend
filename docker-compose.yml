@@ -1,0 +1,128 @@
+name: issueconnect-deployment
+
+services:
+  postgresdb:
+    image: postgres:16-alpine
+    container_name: postgresdb
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: docker
+      POSTGRES_DB: issueconnectdb
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d issueconnectdb"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+      start_period: 10s
+    networks:
+      - microservices-network
+
+  eureka-server:
+    image: akshaya32217/eureka-server:latest
+    build:
+      context: ./EurekaServer
+      dockerfile: Dockerfile
+    container_name: eureka-server
+    ports:
+      - "8761:8761"
+    restart: unless-stopped
+    networks:
+      - microservices-network
+
+  api-gateway:
+    image: sreeja9090/api-gateway:latest
+    build:
+      context: ./APIGateway
+      dockerfile: Dockerfile
+    container_name: api-gateway
+    ports:
+      - "9000:8000"
+    depends_on:
+      - eureka-server
+      - user-service
+      - complaint-service
+      - assignment-service
+      - notification-service
+    restart: unless-stopped
+    networks:
+      - microservices-network
+
+  user-service:
+    image: sreeja9090/user-service:latest
+    build:
+      context: ./UserService
+      dockerfile: Dockerfile
+    container_name: user-service
+    ports:
+      - "9001:8001"
+    depends_on:
+      eureka-server:
+        condition: service_started
+      postgresdb:
+        condition: service_healthy
+    restart: unless-stopped
+    networks:
+      - microservices-network
+
+  complaint-service:
+    image: sreeja9090/complaint-service:latest
+    build:
+      context: ./ComplaintService
+      dockerfile: Dockerfile
+    container_name: complaint-service
+    ports:
+      - "9002:8002"
+    depends_on:
+      eureka-server:
+        condition: service_started
+      postgresdb:
+        condition: service_healthy
+    restart: unless-stopped
+    networks:
+      - microservices-network
+
+  assignment-service:
+    image: sreeja9090/assignment-service:latest
+    build:
+      context: ./AssignmentService
+      dockerfile: Dockerfile
+    container_name: assignment-service
+    ports:
+      - "9003:8003"
+    depends_on:
+      eureka-server:
+        condition: service_started
+      postgresdb:
+        condition: service_healthy
+    restart: unless-stopped
+    networks:
+      - microservices-network
+
+  notification-service:
+    image: sreeja9090/notification-service:latest
+    build:
+      context: ./NotificationService
+      dockerfile: Dockerfile
+    container_name: notification-service
+    ports:
+      - "9004:8004"
+    depends_on:
+      eureka-server:
+        condition: service_started
+      postgresdb:
+        condition: service_healthy
+    restart: unless-stopped
+    networks:
+      - microservices-network
+
+volumes:
+  postgres_data:
+
+networks:
+  microservices-network:
+    driver: bridge
