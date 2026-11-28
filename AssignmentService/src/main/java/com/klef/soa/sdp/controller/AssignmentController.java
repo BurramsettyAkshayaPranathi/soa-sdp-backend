@@ -59,7 +59,11 @@ public class AssignmentController
         return ResponseEntity.ok(
                 service.getAllAssignments());
     }
-
+    @GetMapping("/pending")
+    public ResponseEntity<List<AssignmentResponse>> getPendingAssignments()
+    {
+    return ResponseEntity.ok(service.getPendingAssignments());
+    }
     @GetMapping("/display/{id}")
     public ResponseEntity<AssignmentResponse> getAssignmentById(
             @PathVariable Long id)

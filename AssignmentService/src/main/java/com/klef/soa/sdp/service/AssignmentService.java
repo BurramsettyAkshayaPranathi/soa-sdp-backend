@@ -16,4 +16,5 @@ public interface AssignmentService
     AssignmentResponse updateAssignment(Long id,AssignmentRequest request);
 
     void deleteAssignment(Long id);
+    List<AssignmentResponse> getPendingAssignments();
 }
