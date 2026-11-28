@@ -13,4 +13,5 @@ public interface NotificationRepository
 
     // Find notifications using customer user ID
     List<Notification> findByUserId(Long userId);
+    List<Notification> findByStatusIgnoreCase(String status);
 }

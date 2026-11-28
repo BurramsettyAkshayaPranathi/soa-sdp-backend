@@ -79,4 +79,9 @@ public class NotificationController {
         return ResponseEntity.ok(
                 service.updateNotification(id, request));
     }
+    @GetMapping("/unread")
+    public ResponseEntity<List<NotificationResponse>> getUnreadNotifications()
+    {
+        return ResponseEntity.ok(service.getUnreadNotifications());
+    }
 }
